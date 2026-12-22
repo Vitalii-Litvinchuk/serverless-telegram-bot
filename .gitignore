@@ -1,0 +1,12 @@
+node_modules/
+dist/
+tgcloud/
+.tgcloud/
+.context_cache/
+/docs
+coverage/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db

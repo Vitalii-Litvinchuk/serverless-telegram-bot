@@ -1,0 +1,33 @@
+{
+  "name": "subpulse-serverless",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:tgcloud": "node scripts/build-tgcloud.mjs",
+    "build:miniapp": "vite build",
+    "check:v8": "node scripts/check-v8-sandbox.mjs",
+    "check:nodelinq": "node scripts/check-nodelinq-usage.mjs",
+    "test": "node --import ./tests/twin/register-sdk-mock.mjs --test tests/pulsefx.test.ts",
+    "dev:miniapp": "vite"
+  },
+  "dependencies": {
+    "@nodelinq/async": "^0.1.2",
+    "@nodelinq/core": "^0.1.2",
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "devDependencies": {
+    "@nodelinq/eslint-plugin": "^0.1.2",
+    "@nodelinq/parallel": "^0.1.2",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@tgcloud/cli": "^0.3.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.0.0"
+  }
+}

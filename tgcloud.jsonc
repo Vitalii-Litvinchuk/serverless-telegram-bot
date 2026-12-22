@@ -1,0 +1,12 @@
+{
+  "schedules": {
+    "hourly-fx-sync": {
+      "task": "recordFxSnapshot",
+      "cron": "0 * * * *"
+    }
+  },
+  "static": {
+    "source": "dist",
+    "spa": true
+  }
+}

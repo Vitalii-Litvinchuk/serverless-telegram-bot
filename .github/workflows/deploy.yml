@@ -1,0 +1,61 @@
+name: Deploy PulseFX to Telegram Serverless
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tgcloud-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      TGCLOUD_TOKEN: ${{ secrets.TGCLOUD_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build Telegram Serverless modules
+        run: npm run build:tgcloud
+
+      - name: Verify V8 sandbox constraints
+        run: npm run check:v8
+
+      - name: Verify @nodelinq discipline
+        run: npm run check:nodelinq
+
+      - name: Build Mini App bundle
+        run: npm run build:miniapp
+
+      - name: Run unit & integration tests
+        run: npm test
+
+      - name: Fail fast if TGCLOUD_TOKEN is missing
+        if: env.TGCLOUD_TOKEN == ''
+        run: |
+          echo "::error::Missing repository secret TGCLOUD_TOKEN (format: app<id>:<secret> from @BotFather -> Serverless -> CLI Access)."
+          exit 1
+
+      - name: Push SQLite schema
+        run: npx tgcloud push tgcloud/schema.js
+
+      - name: Apply safe SQLite migrations
+        run: npx tgcloud migrate --safe
+
+      - name: Push all modules, cron schedule and Mini App dist
+        run: npx tgcloud push

@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light;
+  --fx-canvas: oklch(0.974 0.007 72);
+  --fx-surface: oklch(0.996 0.003 72);
+  --fx-raised: oklch(0.946 0.009 70);
+  --fx-ink: oklch(0.20 0.014 64);
+  --fx-muted: oklch(0.46 0.013 64);
+  --fx-border: oklch(0.88 0.009 70 / 0.72);
+  --fx-highlight: rgba(255, 255, 255, 0.75);
+  --fx-accent: oklch(0.43 0.115 162);
+  --fx-accent-ink: oklch(0.985 0.005 162);
+  --fx-accent-soft: oklch(0.92 0.030 162);
+  --fx-up: oklch(0.46 0.125 158);
+  --fx-up-soft: oklch(0.93 0.032 158);
+  --fx-down: oklch(0.50 0.155 24);
+  --fx-down-soft: oklch(0.94 0.034 26);
+  --fx-warn: oklch(0.54 0.135 58);
+  --fx-warn-soft: oklch(0.94 0.038 72);
+  --fx-radius-outer: 20px;
+  --fx-radius-inner: 12px;
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-enter: 190ms;
+  --fx-exit: 130ms;
+  --fx-font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fx-canvas: oklch(0.140 0.009 68);
+  --fx-surface: oklch(0.182 0.011 68);
+  --fx-raised: oklch(0.228 0.013 68);
+  --fx-ink: oklch(0.945 0.007 72);
+  --fx-muted: oklch(0.69 0.011 68);
+  --fx-border: oklch(0.30 0.011 68 / 0.62);
+  --fx-highlight: rgba(255, 255, 255, 0.06);
+  --fx-accent: oklch(0.68 0.095 162);
+  --fx-accent-ink: oklch(0.14 0.015 162);
+  --fx-accent-soft: oklch(0.26 0.040 162);
+  --fx-up: oklch(0.72 0.105 158);
+  --fx-up-soft: oklch(0.25 0.036 158);
+  --fx-down: oklch(0.71 0.125 24);
+  --fx-down-soft: oklch(0.26 0.038 26);
+  --fx-warn: oklch(0.76 0.115 62);
+  --fx-warn-soft: oklch(0.26 0.040 58);
+}
