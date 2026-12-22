@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      migration_mode:
+        description: "Migration mode (safe skips warning/manual; yes applies warning too; dry-run previews only)"
+        type: choice
+        options:
+          - safe
+          - dry-run
+          - yes
+        default: safe
 
 concurrency:
   group: tgcloud-deploy
@@ -51,11 +60,26 @@ jobs:
           echo "::error::TGCLOUD_TOKEN is empty. Add it under Settings -> Secrets and variables -> Actions -> Repository secrets (exact name: TGCLOUD_TOKEN, format: app<id>:<secret>). If you saved it as an Environment secret or added it after this run started, move it to Repository secrets and re-run."
           exit 1
 
+      - name: Sync cloud revision snapshot (keeps local build untouched)
+        run: npx tgcloud fetch
+
+      - name: Preview pending SQLite migrations (dry-run)
+        run: npx tgcloud migrate --local --dry-run
+
       - name: Push SQLite schema
         run: npx tgcloud push tgcloud/schema.js
 
-      - name: Apply safe SQLite migrations
-        run: npx tgcloud migrate --safe
+      - name: Apply SQLite migrations
+        run: |
+          MODE="${{ github.event.inputs.migration_mode || 'safe' }}"
+          if [ "$MODE" = "dry-run" ]; then
+            echo "Skipping migration apply (dry-run selected)."
+          elif [ "$MODE" = "yes" ]; then
+            npx tgcloud migrate --yes
+          else
+            npx tgcloud migrate --safe
+          fi
 
       - name: Push all modules, cron schedule and Mini App dist
+        if: github.event.inputs.migration_mode != 'dry-run'
         run: npx tgcloud push

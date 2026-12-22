@@ -65,7 +65,13 @@ The workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) r
 2. Add the secret with this exact name:
    - **`TGCLOUD_TOKEN`** — the CLI Access Token from `@BotFather` (`app<id>:<secret>`). *(Not the regular Bot API token!)*
    - Make sure it is a **Repository secret** (not an Environment secret unless you add `environment:` to the job).
-3. The workflow runs `typecheck`, `build:tgcloud`, `check:v8`, `check:nodelinq`, `build:miniapp`, `test`, and then deploys with `push tgcloud/schema.js` → `migrate --safe` → `push`.
+3. The workflow runs `typecheck`, `build:tgcloud`, `check:v8`, `check:nodelinq`, `build:miniapp`, `test`, and then deploys safely:
+   - `npx tgcloud fetch` — syncs the cloud revision into `.tgcloud/` without overwriting local files (avoids the stateless-runner *"project has never synced"* error without blindly bypassing concurrency checks with `--force`).
+   - `npx tgcloud migrate --local --dry-run` — logs pending `safe`, `warning`, and `manual` schema changes.
+   - `npx tgcloud push tgcloud/schema.js` → `npx tgcloud migrate --safe` → `npx tgcloud push`.
+   - Manual `workflow_dispatch` lets you switch `migration_mode` (`safe`, `dry-run`, `yes`).
+
+> **Why `fx_users` instead of `users`?** SQLite / Telegram Serverless flags legacy `CHECK` constraints and dropped columns as `manual`/`warning` migrations that cannot run automatically. Using dedicated additive tables (`fx_users` and `fx_rate_history`) keeps CI migrations 100% `safe`. Drop any legacy tables manually from your bot DB only if you no longer need them.
 
 > Note: `/docs`, `dist/`, `tgcloud/`, `.tgcloud/`, and `.env*` are ignored via `.gitignore`.
 

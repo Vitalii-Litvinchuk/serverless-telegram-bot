@@ -6,7 +6,7 @@
 import { index, integer, sql, table, text, uniqueIndex } from 'sdk/db';
 
 export const users = table(
-  'users',
+  'fx_users',
   {
     id: integer('id').primaryKey(),
     chatId: integer('chat_id').notNull(),
