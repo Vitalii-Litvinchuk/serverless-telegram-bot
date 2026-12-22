@@ -48,7 +48,7 @@ jobs:
       - name: Fail fast if TGCLOUD_TOKEN is missing
         if: env.TGCLOUD_TOKEN == ''
         run: |
-          echo "::error::Missing repository secret TGCLOUD_TOKEN (format: app<id>:<secret> from @BotFather -> Serverless -> CLI Access)."
+          echo "::error::TGCLOUD_TOKEN is empty. Add it under Settings -> Secrets and variables -> Actions -> Repository secrets (exact name: TGCLOUD_TOKEN, format: app<id>:<secret>). If you saved it as an Environment secret or added it after this run started, move it to Repository secrets and re-run."
           exit 1
 
       - name: Push SQLite schema

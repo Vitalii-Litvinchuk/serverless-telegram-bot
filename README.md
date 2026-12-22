@@ -1,16 +1,16 @@
-# PulseFX — курси НБУ, історія в SQLite та мобільний калькулятор на Telegram Serverless
+# PulseFX — NBU Currency Rates, SQLite History & Mobile Calculator on Telegram Serverless
 
-Компактний Telegram-бот і mobile-first **SolidJS 2.0 Mini App** (орієнтир — iPhone 11 `414×896`), що працює повністю на нативній платформі **Telegram Serverless (`@tgcloud/cli`)** без власного VPS і без платних API-ключів.
+A lightweight Telegram bot and mobile-first **SolidJS 2.0 Mini App** (sized for iPhone 11 `414×896`) running entirely on **Telegram Serverless (`@tgcloud/cli`)** with zero external servers and zero paid API keys.
 
-- **Валюти**: `UAH` (`₴`, основна), `USD`, `EUR`, `GBP`, `PLN` (офіційний API НБУ + резервний Frankfurter).
-- **Історія в SQLite**: щогодинні знімки (`0 * * * *`) за останні `30` діб (`~94 KB`), старіші автоматично згортаються до `1` денного закриття (`~47 KB/рік`). При холодному старті виконується реальний backfill останніх `7` днів через `?date=YYYYMMDD&json`.
-- **5 мобільних табів** у bottom tab bar: `Курси`, `Кальк.` (із вбудованою `4×3` клавіатурою без конфліктів з iOS-клавіатурою), `Історія` (SVG-графік із touch scrub), `Система` (SQLite, затримка обробника, квоти V8, журнал помилок) та `Опції` (спред банку `0–3%`, ручний override, мова `uk`/`en`).
+- **Currencies**: `UAH` (`₴`, primary), `USD`, `EUR`, `GBP`, `PLN` (official NBU API with Frankfurter fallback).
+- **SQLite History**: Hourly snapshots (`0 * * * *`) retained for `30` days (`~94 KB`), automatically rolled up to `1` daily closing row afterward (`~47 KB/yr`). On cold start, the backend backfills the last `7` days from the public NBU endpoint (`?date=YYYYMMDD&json`) with zero mock data.
+- **5 Mobile Tabs** in a thumb-zone bottom bar: `Rates`, `Calc` (built-in `4×3` numpad that avoids iOS keyboard overlap), `History` (interactive SVG chart with touch scrub), `System` (SQLite disk size, measured latency, V8 limits, error ring buffer), and `Options` (bank spread `0–3%`, manual override, `uk`/`en` language).
 
 ---
 
-## 1. Локальна розробка
+## 1. Local Development
 
-Потрібен **Node.js 24+** і npm.
+Requires **Node.js 24+** and npm.
 
 ```powershell
 npm install
@@ -22,7 +22,7 @@ npm run build:miniapp
 npm test
 ```
 
-Локальний перегляд Mini App у браузері (поза Telegram працює з порожньою локальною історією без мокових даних):
+Preview the Mini App locally in a browser (outside Telegram it runs cleanly with an empty local history and no mock data):
 
 ```powershell
 npm run dev:miniapp
@@ -30,16 +30,16 @@ npm run dev:miniapp
 
 ---
 
-## 2. Ручний деплой через `@tgcloud/cli`
+## 2. Manual Deployment via `@tgcloud/cli`
 
-1. У `@BotFather` відкрийте свого бота → **Serverless → ON → CLI Access → Access token** (формат `app<id>:<secret>`).
-2. Авторизуйтеся локально один раз (токен зберігається в ігнорованій `.tgcloud/`):
+1. In `@BotFather`, open your bot → **Serverless → ON → CLI Access → Access token** (format: `app<id>:<secret>`).
+2. Log in locally once (the token is stored in git-ignored `.tgcloud/`):
 
 ```powershell
 npx tgcloud login
 ```
 
-3. Безпечна послідовність деплою (спочатку схема й міграції, потім код і статика):
+3. Deploy safely (schema and migrations first, then handlers, tasks, endpoints, and Mini App static files):
 
 ```powershell
 npx tgcloud push tgcloud/schema.js
@@ -47,7 +47,7 @@ npx tgcloud migrate
 npx tgcloud push
 ```
 
-Корисні команди діагностики:
+Useful diagnostic commands:
 
 ```powershell
 npx tgcloud status
@@ -57,40 +57,41 @@ npx tgcloud tasks
 
 ---
 
-## 3. Автоматичне оновлення через GitHub Actions
+## 3. Automated Deployment via GitHub Actions
 
-У репозиторії налаштовано workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), який запускається на кожен `push` у гілку `main` (або вручну через `workflow_dispatch`):
+The workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on every push to `main` (or manually via `workflow_dispatch`):
 
-1. Перейдіть у GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
-2. Створіть секрет із точною назвою змінної:
-   - **`TGCLOUD_TOKEN`** — значення CLI Access Token із `@BotFather` формату `app<id>:<secret>` *(це НЕ звичайний Bot API token!)*.
-3. Workflow автоматично перевіряє типи, збирає `tgcloud/` і `dist/`, ганяє V8/`@nodelinq`/unit-перевірки й виконує `push schema.js` → `migrate --safe` → `push`.
+1. Open **Settings → Secrets and variables → Actions → Repository secrets → New repository secret**.
+2. Add the secret with this exact name:
+   - **`TGCLOUD_TOKEN`** — the CLI Access Token from `@BotFather` (`app<id>:<secret>`). *(Not the regular Bot API token!)*
+   - Make sure it is a **Repository secret** (not an Environment secret unless you add `environment:` to the job).
+3. The workflow runs `typecheck`, `build:tgcloud`, `check:v8`, `check:nodelinq`, `build:miniapp`, `test`, and then deploys with `push tgcloud/schema.js` → `migrate --safe` → `push`.
 
-> Примітка: папка `/docs` додана в `.gitignore` і не потрапляє у публічний репозиторій; збірки `dist/`, `tgcloud/` та секрети `.tgcloud/`, `.env*` також ігноруються.
+> Note: `/docs`, `dist/`, `tgcloud/`, `.tgcloud/`, and `.env*` are ignored via `.gitignore`.
 
 ---
 
-## 4. Telegram Serverless vs власний VPS/сервер: реальні можливості та обмеження
+## 4. Telegram Serverless vs. Self-Hosted VPS: Capabilities & Limits
 
-| Критерій | **Telegram Serverless** (V8-ізолят) | **Власний сервер / VPS** (Node.js + Docker) |
+| Dimension | **Telegram Serverless** (V8 isolate) | **Self-Hosted Server / VPS** (Node.js + Docker) |
 | :--- | :--- | :--- |
-| **Середовище виконання** | Чисті ES-модулі JavaScript (ES2025) у V8-пісочниці поруч із Bot API. Немає `node_modules`, `fs`, `path`, `Buffer`, `process.env`, `setTimeout`, `URL`, `AbortController`, динамічного `import()`. | Повноцінний Node.js / Bun / Python із будь-якими бібліотеками, нативними аддонами та фоновими воркерами. |
-| **Холодний старт** | Одиниці мілісекунд (легкий V8-ізолят). | Постійний процес (`0 мс` старт, але платите за 24/7 uptime). |
-| **ЦП (CPU)** | Ліміт приблизно **`~3 с`** безперервного CPU (`CPU timer exceeded`). I/O (`sdk.api` ~6 с) не рахується в CPU. **Host % CPU недоступний із коду.** | Повний доступ до `os.cpus()`, `htop`, Prometheus/Grafana, довгих обчислень. |
-| **Оперативна пам'ять (RAM)** | Офіційний ліміт **не опубліковано**, метрики `process.memoryUsage()` недоступні в ізоляті. | Фіксована RAM (напр. 512 MB–4 GB) із повним моніторингом. |
-| **Розмір коду/модуля** | **`≤ 1 MiB`** на модуль (`PulseFX` після мінімізації займає `~61 KB`/модуль). | Практично необмежено. |
-| **База даних** | Вбудована SQLite (`sdk/db`, Drizzle-подібний DSL). **Зовнішні ключі (FK) вимкнено**, `.references()` блокує деплой. Немає `db.transaction` API. Точний розмір БД/ліміт не опубліковані (якщо `PRAGMA` обмежено, вкладка «Система» чесно показує оцінку по рядках). | PostgreSQL / SQLite / Redis із повним контролем, FK, транзакціями, дампами й реплікацією. |
-| **Кеш та KV** | Вбудовані `cache` і `kv`: ключ `1–128` символів, JSON **`≤ 64 KB`/ключ**, TTL `1 с – 30 діб`. | Redis/Memcached будь-якого розміру. |
-| **Cron і черги** | 5-польовий UTC cron у `tgcloud.jsonc` (`0 * * * *`). Відкладені `tasks` до **`24 год`**, at-most-once без скасування. | Системний `cron`, BullMQ, Temporal, retry/backoff, точні таймери. |
-| **HTTP `fetch`** | Вбудований вихідний `fetch`, тіло відповіді **`≤ 30 MB`**. | Без жорсткого ліміту. |
-| **Секрети (`.env`)** | Нативного сховища секретів (аналога `.env`) на етапі раннього доступу **немає** — тому PulseFX використовує лише публічний API НБУ без ключів. | `.env`, Vault, Docker/K8s Secrets. |
-| **Бекапи та live-логи** | Немає вбудованої команди дампу SQLite чи потокового перегляду прод-логів (останні помилки пишуться у кільцевий буфер `sys:errors:v2` у `sdk/cache` і доступні на вкладці **Система**). | `pg_dump`, `sqlite3 .backup`, Loki/Sentry/journalctl. |
-| **Обслуговування та ціна** | Нульове адміністрування (без VPS, Nginx, TLS, Docker, оновлень ОС). *(Офіційну тарифікацію після раннього доступу Telegram ще не опублікував.)* | Оренда VPS, TLS, брандмауер, моніторинг, резервні копії. |
+| **Runtime** | Pure ES2025 JavaScript modules in a V8 isolate next to the Bot API. No `node_modules`, `fs`, `path`, `Buffer`, `process.env`, `setTimeout`, `URL`, `AbortController`, or dynamic `import()`. | Full Node.js / Bun / Python runtime with arbitrary packages, native addons, and background daemons. |
+| **Cold start** | Single-digit milliseconds (lightweight V8 isolate). | Always-on process (`0 ms` start, continuous hosting bill). |
+| **CPU** | Approximately **`~3 s`** continuous CPU time (`CPU timer exceeded`). I/O wait (`sdk.api` ~6 s) does not count against CPU. **Host CPU % is not exposed.** | Full access to `os.cpus()`, `htop`, Prometheus/Grafana, and long-running jobs. |
+| **RAM** | Official limit is **undisclosed**; `process.memoryUsage()` is unavailable inside the isolate. | Explicit RAM allocation (e.g., 512 MB–4 GB) with full profiling. |
+| **Module size** | **`≤ 1 MiB`** per module (`PulseFX` minified modules are `~61 KB` each). | Effectively unlimited. |
+| **Database** | Built-in SQLite (`sdk/db`, Drizzle-like DSL). **Foreign keys are disabled** (`.references()` fails deployment). No multi-statement `db.transaction` API. Max DB size is undisclosed. | PostgreSQL / SQLite / Redis with full FK, transactions, replication, and backups. |
+| **Cache & KV** | Built-in `cache` and `kv`: key `1–128` chars, JSON **`≤ 64 KB`/value**, TTL `1 s – 30 days`. | Redis / Memcached with configurable capacity. |
+| **Cron & queues** | 5-field UTC cron in `tgcloud.jsonc` (`0 * * * *`). Delayed `tasks` up to **`24 h`**, at-most-once without cancellation. | System `cron`, BullMQ, Temporal, retries/backoff, exact timers. |
+| **Outbound HTTP** | Built-in `fetch` with **`≤ 30 MB`** response body limit. | Unrestricted. |
+| **Secrets (`.env`)** | No native secret vault (`.env` equivalent) in early access — PulseFX uses keyless public NBU endpoints only. | `.env`, Vault, Docker/K8s Secrets. |
+| **Backups & live logs** | No built-in SQLite dump CLI or streaming production logs (recent errors are captured in the `sys:errors:v2` ring buffer in `sdk/cache` and shown in the **System** tab). | `pg_dump`, `sqlite3 .backup`, Sentry, Loki, `journalctl`. |
+| **Operations & cost** | Zero server ops (no VPS, Nginx, TLS, Docker, or OS patching). *(Post-early-access pricing has not been published yet.)* | Monthly VPS bill, TLS renewal, firewall, monitoring, backups. |
 
-### Чому вкладка «Система» не вигадує `% CPU` і `RAM` хоста
-Через ізоляцію V8-пісочниці бот фізично не має доступу до системних лічильників хоста Telegram. Замість фіктивних графіків вкладка **Система** чесно показує:
-1. **Фактичний розмір БД SQLite** (`PRAGMA page_count × page_size`, або явну оцінку по кількості рядків, якщо пісочниця обмежує `PRAGMA`).
-2. **Кількість знімків** у `fx_rate_history` і користувачів у `users`.
-3. **Реальний час виконання запиту (`ms`)** відносно ліміту `~3 000 ms` CPU.
-4. **Опціональний `navigator.deviceMemory`** (пам'ять клієнтського пристрою, якщо підтримується WebView).
-5. **Офіційні квоти платформи** та останні помилки з буфера `sys:errors:v2`.
+### Why the `System` tab doesn't fake host CPU% or RAM
+Because Telegram Serverless isolates do not expose host telemetry, the **System** tab reports only honest, verifiable metrics:
+1. **SQLite disk size** (`PRAGMA page_count × page_size`, or an explicit row-count estimate if `PRAGMA` is restricted).
+2. **Row counts** in `fx_rate_history` and `users`.
+3. **Measured handler latency (`ms`)** against the `~3 000 ms` CPU budget.
+4. **Optional `navigator.deviceMemory`** (client device hint when supported by the WebView).
+5. **Documented platform quotas** and recent errors from `sys:errors:v2`.
